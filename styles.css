@@ -1,0 +1,288 @@
+/* Variables de color - Tema Oscuro Minimalista */
+:root {
+    --bg-main: #0b0d10;
+    --bg-card: #12151b;
+    --bg-hover: #171b22;
+    --border-color: #1f242d;
+    
+    --text-primary: #f1f5f9;
+    --text-secondary: #8b949e;
+    --text-muted: #525b66;
+    
+    --accent-cyan: #38bdf8;
+    --status-ok: #10b981;
+    --status-warn: #f59e0b;
+    --status-crit: #ef4444;
+}
+
+/* Reseteo básico */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 2rem 1rem;
+}
+
+/* Contenedor principal */
+.dashboard {
+    width: 100%;
+    max-width: 1020px;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+/* Encabezado */
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.title-group h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.subtitle {
+    color: var(--text-secondary);
+    font-family: "Courier New", Courier, monospace;
+    font-size: 0.85rem;
+    margin-top: 0.25rem;
+}
+
+/* Indicador de conexión */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    padding: 0.4rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    color: var(--status-ok);
+}
+
+.pulse-dot {
+    width: 8px;
+    height: 8px;
+    background-color: var(--status-ok);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--status-ok);
+}
+
+/* Cuadrícula de tarjetas */
+.sensor-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.25rem;
+}
+
+.card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.25rem;
+    transition: border-color 0.2s ease;
+}
+
+.card:hover {
+    border-color: #2e3644;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.sensor-label {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.sensor-tag {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    background-color: var(--bg-main);
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    border: 1px solid var(--border-color);
+}
+
+/* Lectura numérica principal */
+.sensor-reading {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+}
+
+.sensor-reading .value {
+    font-size: 2.75rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+}
+
+.sensor-reading .unit {
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+/* Estilizado nativo de la etiqueta HTML5 <meter> */
+.visual-indicator {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+meter {
+    width: 100%;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--bg-main);
+}
+
+/* WebKit (Chrome, Edge, Safari) */
+meter::-webkit-meter-bar {
+    background: var(--bg-main);
+    border-radius: 4px;
+    border: 1px solid var(--border-color);
+}
+
+meter::-webkit-meter-optimum-value {
+    background: var(--accent-cyan);
+    border-radius: 4px;
+}
+
+meter::-webkit-meter-suboptimum-value {
+    background: var(--status-warn);
+    border-radius: 4px;
+}
+
+meter::-webkit-meter-even-less-good-value {
+    background: var(--status-crit);
+    border-radius: 4px;
+}
+
+/* Firefox */
+meter::-moz-meter-bar {
+    background: var(--accent-cyan);
+    border-radius: 4px;
+}
+
+.range-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-family: "Courier New", Courier, monospace;
+}
+
+.status-text {
+    font-size: 0.82rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.status-text.ok {
+    color: var(--status-ok);
+}
+
+/* Tabla de historial */
+.log-section {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.5rem;
+}
+
+.log-section h2 {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 1rem;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.88rem;
+}
+
+th {
+    color: var(--text-muted);
+    font-weight: 500;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border-color);
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+}
+
+td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border-color);
+    font-family: "Courier New", Courier, monospace;
+    color: var(--text-primary);
+}
+
+tbody tr:last-child td {
+    border-bottom: none;
+}
+
+tbody tr:hover {
+    background-color: var(--bg-hover);
+}
+
+.pill {
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.pill.ok {
+    background-color: rgba(16, 185, 129, 0.12);
+    color: var(--status-ok);
+}
+
+/* Pie de página */
+.footer {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    padding-top: 0.5rem;
+}

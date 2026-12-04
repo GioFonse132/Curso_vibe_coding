@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESP32 | Telemetría de Motor</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <main class="dashboard">
+        <!-- Encabezado y estado del dispositivo -->
+        <header class="header">
+            <div class="title-group">
+                <h1>Monitor de Motor Industrial</h1>
+                <p class="subtitle">Nodo: ESP32-S3-DEVKIT // ID: MTR-04</p>
+            </div>
+            <div class="status-badge">
+                <span class="pulse-dot"></span>
+                <span>En línea</span>
+            </div>
+        </header>
+
+        <!-- Cuadrícula de sensores -->
+        <section class="sensor-grid">
+            
+            <!-- Tarjeta 1: Temperatura -->
+            <article class="card">
+                <div class="card-header">
+                    <span class="sensor-label">Temperatura del Núcleo</span>
+                    <span class="sensor-tag">PT100 / MAX31865</span>
+                </div>
+                <div class="sensor-reading">
+                    <data value="68.4" class="value">68.4</data>
+                    <span class="unit">°C</span>
+                </div>
+                <div class="visual-indicator">
+                    <meter min="0" max="120" low="40" high="85" optimum="60" value="68.4">68.4°C</meter>
+                    <div class="range-labels">
+                        <span>0°C</span>
+                        <span>Óptimo: 60°C</span>
+                        <span>120°C</span>
+                    </div>
+                </div>
+                <p class="status-text ok">Operación térmica normal</p>
+            </article>
+
+            <!-- Tarjeta 2: Vibraciones -->
+            <article class="card">
+                <div class="card-header">
+                    <span class="sensor-label">Vibración Mecánica (RMS)</span>
+                    <span class="sensor-tag">MPU6050</span>
+                </div>
+                <div class="sensor-reading">
+                    <data value="2.15" class="value">2.15</data>
+                    <span class="unit">mm/s</span>
+                </div>
+                <div class="visual-indicator">
+                    <meter min="0" max="10" low="2" high="7.1" optimum="1.5" value="2.15">2.15 mm/s</meter>
+                    <div class="range-labels">
+                        <span>0.0</span>
+                        <span>Límite ISO: 7.1</span>
+                        <span>10.0</span>
+                    </div>
+                </div>
+                <p class="status-text ok">Alineación de eje estable</p>
+            </article>
+
+            <!-- Tarjeta 3: Humedad -->
+            <article class="card">
+                <div class="card-header">
+                    <span class="sensor-label">Humedad Relativa (Carcasa)</span>
+                    <span class="sensor-tag">DHT22</span>
+                </div>
+                <div class="sensor-reading">
+                    <data value="42" class="value">42.0</data>
+                    <span class="unit">%</span>
+                </div>
+                <div class="visual-indicator">
+                    <meter min="0" max="100" low="20" high="80" optimum="45" value="42">42%</meter>
+                    <div class="range-labels">
+                        <span>0%</span>
+                        <span>Ideal: 45%</span>
+                        <span>100%</span>
+                    </div>
+                </div>
+                <p class="status-text ok">Sin riesgo de condensación</p>
+            </article>
+
+        </section>
+
+        <!-- Registro estático de últimas lecturas simuladas -->
+        <section class="log-section">
+            <h2>Historial Reciente de Paquetes (Simulado)</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Temp. (°C)</th>
+                            <th>Vibración (mm/s)</th>
+                            <th>Humedad (%)</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>11:25:00</td>
+                            <td>68.4</td>
+                            <td>2.15</td>
+                            <td>42.0</td>
+                            <td><span class="pill ok">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td>11:20:00</td>
+                            <td>67.9</td>
+                            <td>2.10</td>
+                            <td>42.2</td>
+                            <td><span class="pill ok">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td>11:15:00</td>
+                            <td>66.2</td>
+                            <td>2.45</td>
+                            <td>43.0</td>
+                            <td><span class="pill ok">OK</span></td>
+                        </tr>
+                        <tr>
+                            <td>11:10:00</td>
+                            <td>64.0</td>
+                            <td>1.98</td>
+                            <td>43.5</td>
+                            <td><span class="pill ok">OK</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer class="footer">
+            <span>Protocolo: HTTP / Simulación Estática HTML5</span>
+            <span>Frecuencia de muestreo: 5 min</span>
+        </footer>
+    </main>
+
+</body>
+</html>
