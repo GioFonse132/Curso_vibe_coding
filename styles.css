@@ -1,21 +1,26 @@
-/* Variables de color - Tema Oscuro Minimalista */
+/* Paleta de colores inspirada en el HUD de Halo (UNSC / MJOLNIR Visor) */
 :root {
-    --bg-main: #0b0d10;
-    --bg-card: #12151b;
-    --bg-hover: #171b22;
-    --border-color: #1f242d;
+    --bg-deep: #04080f;
+    --bg-panel: rgba(10, 22, 38, 0.85);
+    --bg-panel-solid: #0a1626;
+    --bg-highlight: rgba(56, 232, 255, 0.08);
     
-    --text-primary: #f1f5f9;
-    --text-secondary: #8b949e;
-    --text-muted: #525b66;
+    --cyan-primary: #38e8ff;
+    --cyan-dim: #1b6d80;
+    --cyan-glow: rgba(56, 232, 255, 0.35);
     
-    --accent-cyan: #38bdf8;
-    --status-ok: #10b981;
-    --status-warn: #f59e0b;
-    --status-crit: #ef4444;
+    --amber-accent: #ff9d00;
+    --amber-dim: rgba(255, 157, 0, 0.2);
+    
+    --text-bright: #e6f7ff;
+    --text-mid: #8cb3c9;
+    --text-dark: #486b80;
+    
+    --status-ok: #2ee59d;
+    --status-warn: #ff9d00;
+    --status-crit: #ff3b3b;
 }
 
-/* Reseteo básico */
 * {
     margin: 0;
     padding: 0;
@@ -23,209 +28,321 @@
 }
 
 body {
-    background-color: var(--bg-main);
-    color: var(--text-primary);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    line-height: 1.5;
+    background-color: var(--bg-deep);
+    /* Fondo con cuadrícula táctica sutil */
+    background-image: 
+        linear-gradient(rgba(56, 232, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 232, 255, 0.03) 1px, transparent 1px);
+    background-size: 32px 32px;
+    color: var(--text-bright);
+    font-family: "Segoe UI", "Roboto", "Eurostile", Arial, sans-serif;
     min-height: 100vh;
     display: flex;
     justify-content: center;
     padding: 2rem 1rem;
+    position: relative;
 }
 
-/* Contenedor principal */
-.dashboard {
+/* Efecto sutil de líneas de visor (Scanlines) */
+.hud-scanlines {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0),
+        rgba(255, 255, 255, 0) 50%,
+        rgba(0, 0, 0, 0.25) 50%,
+        rgba(0, 0, 0, 0.25)
+    );
+    background-size: 100% 4px;
+    pointer-events: none;
+    z-index: 10;
+}
+
+.hud-container {
     width: 100%;
-    max-width: 1020px;
+    max-width: 1100px;
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: 1.75rem;
+    position: relative;
+    z-index: 2;
 }
 
-/* Encabezado */
-.header {
+/* ================= ENCABEZADO HUD ================= */
+.hud-header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    padding-bottom: 1.5rem;
-    border-bottom: 1px solid var(--border-color);
+    align-items: flex-end;
+    padding-bottom: 1.25rem;
+    border-bottom: 2px solid var(--cyan-dim);
+    position: relative;
     flex-wrap: wrap;
+    gap: 1.25rem;
+}
+
+/* Detalle angular en la línea inferior del encabezado */
+.hud-header::after {
+    content: "";
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 180px;
+    height: 4px;
+    background-color: var(--cyan-primary);
+    box-shadow: 0 0 10px var(--cyan-primary);
+}
+
+.hud-tag {
+    display: inline-block;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.15em;
+    color: var(--amber-accent);
+    margin-bottom: 0.3rem;
+}
+
+.unsc-branding h1 {
+    font-size: 1.65rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-shadow: 0 0 12px var(--cyan-glow);
+}
+
+.node-id {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 0.82rem;
+    color: var(--text-mid);
+    letter-spacing: 0.06em;
+    margin-top: 0.2rem;
+}
+
+.hud-meta {
+    display: flex;
+    align-items: center;
     gap: 1rem;
+    flex-wrap: wrap;
 }
 
-.title-group h1 {
-    font-size: 1.5rem;
-    font-weight: 600;
-    letter-spacing: -0.02em;
+.telemetry-box {
+    background: var(--bg-panel);
+    border-left: 3px solid var(--cyan-primary);
+    padding: 0.45rem 0.9rem;
+    display: flex;
+    flex-direction: column;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
 }
 
-.subtitle {
-    color: var(--text-secondary);
-    font-family: "Courier New", Courier, monospace;
-    font-size: 0.85rem;
-    margin-top: 0.25rem;
+.meta-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    color: var(--text-dark);
+    font-weight: 700;
 }
 
-/* Indicador de conexión */
+.datetime-display {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 0.88rem;
+    color: var(--cyan-primary);
+    letter-spacing: 0.05em;
+}
+
 .status-badge {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    background-color: var(--bg-card);
-    border: 1px solid var(--border-color);
-    padding: 0.4rem 0.85rem;
-    border-radius: 999px;
-    font-size: 0.85rem;
+    gap: 0.55rem;
+    background: rgba(46, 229, 157, 0.1);
+    border: 1px solid var(--status-ok);
     color: var(--status-ok);
+    padding: 0.55rem 1rem;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    /* Esquinas cortadas estilo militar */
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
 }
 
-.pulse-dot {
+.status-indicator {
     width: 8px;
     height: 8px;
     background-color: var(--status-ok);
-    border-radius: 50%;
     box-shadow: 0 0 8px var(--status-ok);
+    transform: rotate(45deg);
 }
 
-/* Cuadrícula de tarjetas */
+/* ================= TARJETAS DE SENSORES ================= */
 .sensor-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
 }
 
-.card {
-    background-color: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    padding: 1.5rem;
+/* Contenedor exterior simula el borde angular en esquinas cortadas */
+.hud-panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--cyan-dim);
+    border-top: 2px solid var(--cyan-primary);
+    padding: 1.4rem;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 1.25rem;
-    transition: border-color 0.2s ease;
+    gap: 1.1rem;
+    position: relative;
+    /* Corte angular inferior derecho */
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-.card:hover {
-    border-color: #2e3644;
+.hud-panel:hover {
+    background: rgba(14, 32, 54, 0.95);
+    border-color: var(--cyan-primary);
 }
 
-.card-header {
+.panel-top-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.5rem;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 0.75rem;
 }
 
-.sensor-label {
-    color: var(--text-secondary);
-    font-size: 0.9rem;
-    font-weight: 500;
+.module-code {
+    color: var(--amber-accent);
+    font-weight: 700;
+    letter-spacing: 0.08em;
 }
 
-.sensor-tag {
-    font-family: "Courier New", Courier, monospace;
-    font-size: 0.72rem;
-    color: var(--text-muted);
-    background-color: var(--bg-main);
-    padding: 0.2rem 0.5rem;
-    border-radius: 4px;
-    border: 1px solid var(--border-color);
+.sensor-chip {
+    color: var(--text-mid);
+    background: rgba(56, 232, 255, 0.08);
+    padding: 0.15rem 0.5rem;
+    border: 1px solid rgba(56, 232, 255, 0.25);
 }
 
-/* Lectura numérica principal */
-.sensor-reading {
+.sensor-title {
+    font-size: 0.92rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--text-mid);
+}
+
+.readout-box {
     display: flex;
     align-items: baseline;
-    gap: 0.4rem;
+    gap: 0.5rem;
+    padding: 0.35rem 0;
+    border-left: 2px solid var(--cyan-dim);
+    padding-left: 0.85rem;
 }
 
-.sensor-reading .value {
-    font-size: 2.75rem;
+.readout-value {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 3rem;
     font-weight: 700;
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
+    color: var(--text-bright);
+    text-shadow: 0 0 15px var(--cyan-glow);
+    line-height: 1;
 }
 
-.sensor-reading .unit {
+.readout-unit {
+    font-family: "Consolas", "Courier New", monospace;
     font-size: 1.1rem;
-    color: var(--text-secondary);
-    font-weight: 500;
+    color: var(--cyan-primary);
+    font-weight: 600;
 }
 
-/* Estilizado nativo de la etiqueta HTML5 <meter> */
-.visual-indicator {
+/* Barra de medición estilo escudo Spartan */
+.gauge-container {
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
+}
+
+.gauge-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 0.7rem;
+    color: var(--text-dark);
+}
+
+.opt-mark {
+    color: var(--text-mid);
 }
 
 meter {
     width: 100%;
-    height: 8px;
-    border-radius: 4px;
-    background: var(--bg-main);
+    height: 12px;
+    background: #03070c;
+    border: 1px solid var(--cyan-dim);
+    clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
 }
 
-/* WebKit (Chrome, Edge, Safari) */
 meter::-webkit-meter-bar {
-    background: var(--bg-main);
-    border-radius: 4px;
-    border: 1px solid var(--border-color);
+    background: #03070c;
+    border: none;
 }
 
 meter::-webkit-meter-optimum-value {
-    background: var(--accent-cyan);
-    border-radius: 4px;
+    background: linear-gradient(90deg, #1b8a9e, var(--cyan-primary));
+    box-shadow: 0 0 10px var(--cyan-primary);
 }
 
 meter::-webkit-meter-suboptimum-value {
     background: var(--status-warn);
-    border-radius: 4px;
 }
 
 meter::-webkit-meter-even-less-good-value {
     background: var(--status-crit);
-    border-radius: 4px;
 }
 
-/* Firefox */
 meter::-moz-meter-bar {
-    background: var(--accent-cyan);
-    border-radius: 4px;
+    background: var(--cyan-primary);
 }
 
-.range-labels {
+.panel-footer {
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(56, 232, 255, 0.15);
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 0.75rem;
+}
+
+.diag-status {
+    color: var(--status-ok);
+    letter-spacing: 0.04em;
+}
+
+/* ================= TABLA DE TELEMETRÍA ================= */
+.hud-log-panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--cyan-dim);
+    padding: 1.5rem;
+    clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
+}
+
+.log-header {
     display: flex;
     justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid rgba(56, 232, 255, 0.2);
+}
+
+.log-header h2 {
+    font-size: 0.9rem;
+    letter-spacing: 0.1em;
+    color: var(--cyan-primary);
+}
+
+.log-protocol {
+    font-family: "Consolas", "Courier New", monospace;
     font-size: 0.75rem;
-    color: var(--text-muted);
-    font-family: "Courier New", Courier, monospace;
-}
-
-.status-text {
-    font-size: 0.82rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--border-color);
-}
-
-.status-text.ok {
-    color: var(--status-ok);
-}
-
-/* Tabla de historial */
-.log-section {
-    background-color: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    padding: 1.5rem;
-}
-
-.log-section h2 {
-    font-size: 1rem;
-    font-weight: 500;
-    color: var(--text-secondary);
-    margin-bottom: 1rem;
+    color: var(--amber-accent);
 }
 
 .table-wrapper {
@@ -236,53 +353,49 @@ table {
     width: 100%;
     border-collapse: collapse;
     text-align: left;
-    font-size: 0.88rem;
+    font-family: "Consolas", "Courier New", monospace;
 }
 
 th {
-    color: var(--text-muted);
-    font-weight: 500;
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--border-color);
-    text-transform: uppercase;
+    color: var(--text-mid);
     font-size: 0.75rem;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.1em;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--cyan-dim);
+    background: rgba(56, 232, 255, 0.04);
 }
 
 td {
-    padding: 0.85rem 1rem;
-    border-bottom: 1px solid var(--border-color);
-    font-family: "Courier New", Courier, monospace;
-    color: var(--text-primary);
-}
-
-tbody tr:last-child td {
-    border-bottom: none;
+    padding: 0.8rem 1rem;
+    font-size: 0.88rem;
+    border-bottom: 1px solid rgba(56, 232, 255, 0.1);
+    color: var(--text-bright);
 }
 
 tbody tr:hover {
-    background-color: var(--bg-hover);
+    background: var(--bg-highlight);
 }
 
-.pill {
-    padding: 0.15rem 0.5rem;
-    border-radius: 4px;
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-
-.pill.ok {
-    background-color: rgba(16, 185, 129, 0.12);
+.status-pill {
+    display: inline-block;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
     color: var(--status-ok);
+    border: 1px solid var(--status-ok);
+    background: rgba(46, 229, 157, 0.1);
 }
 
-/* Pie de página */
-.footer {
+/* ================= PIE DE PÁGINA ================= */
+.hud-footer {
     display: flex;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 0.5rem;
-    color: var(--text-muted);
-    font-size: 0.8rem;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 0.75rem;
+    color: var(--text-dark);
+    letter-spacing: 0.08em;
     padding-top: 0.5rem;
 }
