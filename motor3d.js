@@ -9,31 +9,47 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// Parámetros físicos controlados por las barras
-let simTemp = 68.4;
-let simVib = 2.15;
-let simHum = 42.0;
+// =========================================================================
+// VARIABLES DE ESTADO FÍSICO DEL MOTOR
+// =========================================================================
+let targetRPM = 1750;       // RPM solicitadas por el usuario
+let currentRPM = 1750;      // RPM reales afectadas por inercia rotacional (I * alpha = tau)
+let simTemp = 68.4;         // Temperatura actual (°C)
+let simVib = 2.15;          // Vibración RMS actual (mm/s)
+let extraVibOffset = 0.8;   // Desbalanceo o desgaste mecánico inducido por el usuario
+let powerOn = true;         // Estado de alimentación eléctrica
 
 // Referencias DOM
+const sliderRpm = document.getElementById('slider-rpm');
 const sliderTemp = document.getElementById('slider-temp');
 const sliderVib = document.getElementById('slider-vib');
-const sliderHum = document.getElementById('slider-hum');
+
+const valRpm = document.getElementById('val-rpm');
 const valTemp = document.getElementById('val-temp');
 const valVib = document.getElementById('val-vib');
-const valHum = document.getElementById('val-hum');
+
+const realRpmDisplay = document.getElementById('real-rpm-display');
+const omegaDisplay = document.getElementById('omega-display');
+const coolingDisplay = document.getElementById('cooling-display');
 const statusBanner = document.getElementById('status-banner');
 
+// Actualización de alertas según límites físicos
 function updateDiagnosticBanner() {
-    if (simTemp >= 95 || simVib >= 7.1 || simHum >= 85) {
-        statusBanner.textContent = "ALERTA CRÍTICA: RIESGO DE FALLO";
+    if (simTemp >= 95 || simVib >= 7.1 || currentRPM >= 3300) {
+        statusBanner.textContent = "ALERTA CRÍTICA: ESTRÉS MECÁNICO / TÉRMICO";
         statusBanner.style.borderColor = "#ff3b3b";
         statusBanner.style.color = "#ff3b3b";
         statusBanner.style.background = "rgba(255, 59, 59, 0.15)";
-    } else if (simTemp >= 78 || simVib >= 4.5 || simHum >= 70) {
-        statusBanner.textContent = "PRECAUCIÓN: PARÁMETROS ELEVADOS";
+    } else if (simTemp >= 78 || simVib >= 4.5 || currentRPM >= 2750) {
+        statusBanner.textContent = "PRECAUCIÓN: RÉGIMEN ELEVADO";
         statusBanner.style.borderColor = "#ff9d00";
         statusBanner.style.color = "#ff9d00";
         statusBanner.style.background = "rgba(255, 157, 0, 0.15)";
+    } else if (currentRPM < 50 && !powerOn) {
+        statusBanner.textContent = "MOTOR DETENIDO // ENFRIAMIENTO PASIVO";
+        statusBanner.style.borderColor = "#8cb3c9";
+        statusBanner.style.color = "#8cb3c9";
+        statusBanner.style.background = "rgba(140, 179, 201, 0.1)";
     } else {
         statusBanner.textContent = "ESTADO: OPERACIÓN NOMINAL";
         statusBanner.style.borderColor = "#2ee59d";
@@ -42,28 +58,35 @@ function updateDiagnosticBanner() {
     }
 }
 
+// =========================================================================
+// CONTROLES DE BARRAS (INTERACCIÓN FÍSICA)
+// =========================================================================
+sliderRpm.addEventListener('input', (e) => {
+    targetRPM = parseFloat(e.target.value);
+    if (targetRPM > 0 && !powerOn) {
+        powerOn = true;
+    }
+    valRpm.textContent = Math.round(targetRPM).toLocaleString() + " RPM";
+    valRpm.style.color = targetRPM >= 3300 ? "#ff3b3b" : (targetRPM >= 2750 ? "#ff9d00" : "#38e8ff");
+});
+
 sliderTemp.addEventListener('input', (e) => {
     simTemp = parseFloat(e.target.value);
     valTemp.textContent = simTemp.toFixed(1) + " °C";
-    valTemp.style.color = simTemp >= 95 ? "#ff3b3b" : (simTemp >= 78 ? "#ff9d00" : "#38e8ff");
-    updateDiagnosticBanner();
 });
 
 sliderVib.addEventListener('input', (e) => {
-    simVib = parseFloat(e.target.value);
+    const requestedVib = parseFloat(e.target.value);
+    // Calcula cuánto desbalanceo adicional está introduciendo el usuario sobre la vibración centrífuga natural
+    const centrifugalBase = Math.pow(currentRPM / 1750, 2) * 1.35;
+    extraVibOffset = Math.max(0, requestedVib - centrifugalBase);
+    simVib = requestedVib;
     valVib.textContent = simVib.toFixed(2) + " mm/s";
-    valVib.style.color = simVib >= 7.1 ? "#ff3b3b" : (simVib >= 4.5 ? "#ff9d00" : "#38e8ff");
-    updateDiagnosticBanner();
 });
 
-sliderHum.addEventListener('input', (e) => {
-    simHum = parseFloat(e.target.value);
-    valHum.textContent = simHum.toFixed(1) + " %RH";
-    valHum.style.color = simHum >= 85 ? "#ff3b3b" : (simHum >= 70 ? "#ff9d00" : "#38e8ff");
-    updateDiagnosticBanner();
-});
-
-// Estado de cámara y simulación
+// =========================================================================
+// CÁMARA 3D Y CONTROLES DE RATÓN
+// =========================================================================
 let rotX = 0.35;
 let rotY = -0.65;
 let zoom = 1.05;
@@ -72,25 +95,11 @@ let lastMouseX = 0;
 let lastMouseY = 0;
 
 let shaftAngle = 0;
-let isSpinning = true;
 let solidMode = true;
-let time = 0;
+let lastFrameTime = performance.now();
 
-// Sistemas de partículas para efectos físicos (Vapor por calor y gotas por humedad)
 const heatParticles = [];
-const moistureParticles = [];
 
-for (let i = 0; i < 65; i++) {
-    moistureParticles.push({
-        x: (Math.random() - 0.5) * 4.2,
-        y: (Math.random() - 0.5) * 2.8,
-        z: (Math.random() - 0.5) * 3.0,
-        speedY: 0.004 + Math.random() * 0.008,
-        size: 1.5 + Math.random() * 2
-    });
-}
-
-// Controles de ratón
 canvas.addEventListener('mousedown', (e) => {
     isDragging = true;
     lastMouseX = e.clientX;
@@ -116,28 +125,105 @@ canvas.addEventListener('wheel', (e) => {
     zoom = Math.max(0.45, Math.min(2.2, zoom));
 }, { passive: false });
 
-// Botones HUD
 document.getElementById('btn-wireframe').addEventListener('click', () => {
     solidMode = !solidMode;
 });
 
 document.getElementById('btn-toggle-spin').addEventListener('click', () => {
-    isSpinning = !isSpinning;
-    document.getElementById('rpm-display').textContent = isSpinning ? "1,750 RPM" : "0 RPM (DETENIDO)";
-    document.getElementById('rpm-display').style.color = isSpinning ? "#2ee59d" : "#ff9d00";
+    powerOn = !powerOn;
+    if (powerOn && targetRPM === 0) {
+        targetRPM = 1750;
+        sliderRpm.value = 1750;
+        valRpm.textContent = "1,750 RPM";
+    }
 });
 
 document.getElementById('btn-reset-params').addEventListener('click', () => {
-    simTemp = 68.4; simVib = 2.15; simHum = 42.0;
-    sliderTemp.value = simTemp; sliderVib.value = simVib; sliderHum.value = simHum;
-    valTemp.textContent = "68.4 °C"; valTemp.style.color = "#38e8ff";
-    valVib.textContent = "2.15 mm/s"; valVib.style.color = "#38e8ff";
-    valHum.textContent = "42.0 %RH"; valHum.style.color = "#38e8ff";
-    rotX = 0.35; rotY = -0.65; zoom = 1.05;
+    powerOn = true;
+    targetRPM = 1750;
+    currentRPM = 1750;
+    simTemp = 68.4;
+    extraVibOffset = 0.8;
+    simVib = 2.15;
+
+    sliderRpm.value = targetRPM;
+    sliderTemp.value = simTemp;
+    sliderVib.value = simVib;
+
+    valRpm.textContent = "1,750 RPM";
+    valRpm.style.color = "#38e8ff";
+    rotX = 0.35;
+    rotY = -0.65;
+    zoom = 1.05;
     updateDiagnosticBanner();
 });
 
-// Calcular color dinámico del motor según Temperatura
+// =========================================================================
+// MOTOR DE FÍSICA ACOPLADA (Cinemática, Fuerza Centrífuga y Termodinámica)
+// =========================================================================
+function updatePhysics(dt) {
+    // 1. Inercia Rotacional: el motor acelera o frena gradualmente (tau = I * alpha)
+    const effectiveTarget = powerOn ? targetRPM : 0;
+    // Si hay exceso de temperatura o vibración, hay mayor fricción mecánica y caen ligeramente las RPM
+    const frictionPenalty = (simTemp > 90 ? (simTemp - 90) * 3.5 : 0) + (simVib > 6 ? (simVib - 6) * 25 : 0);
+    const actualGoal = Math.max(0, effectiveTarget - frictionPenalty);
+
+    const inertiaFactor = 1.8; // Constante de tiempo del rotor
+    currentRPM += (actualGoal - currentRPM) * Math.min(1, dt * inertiaFactor);
+    if (Math.abs(actualGoal - currentRPM) < 0.5) currentRPM = actualGoal;
+
+    // 2. Cinemática Angular: omega = (2 * PI * RPM) / 60
+    const omega = (2 * Math.PI * currentRPM) / 60;
+    // Escalamos ligeramente el paso visual para que se distinga el giro y el efecto estroboscópico
+    shaftAngle += omega * dt * 0.14;
+
+    // 3. Fuerza Centrífuga (Fc = m * r * omega^2 -> proporcional a RPM^2)
+    const normalizedSpeed = currentRPM / 1750;
+    const centrifugalVib = Math.pow(normalizedSpeed, 2) * 1.35;
+    const activeExtraVib = currentRPM > 5 ? extraVibOffset * Math.min(1, currentRPM / 500) : 0;
+    simVib = Math.min(10, centrifugalVib + activeExtraVib);
+
+    // 4. Termodinámica (Ley de Enfriamiento de Newton + Calor por fricción/corriente)
+    // Temperatura ambiente = 24°C. A 1750 RPM nominales el equilibrio es ~68.4°C
+    const ambientTemp = 24.0;
+    const frictionHeat = Math.pow(normalizedSpeed, 1.6) * 44.4 + (simVib * 1.4);
+    const equilibriumTemp = ambientTemp + frictionHeat;
+    
+    // Transferencia térmica gradual hacia la temperatura de equilibrio
+    const thermalRate = 0.18; 
+    simTemp += (equilibriumTemp - simTemp) * dt * thermalRate;
+    simTemp = Math.max(20, Math.min(120, simTemp));
+
+    // Actualizar interfaz con los valores físicos reales resultantes
+    sliderTemp.value = simTemp;
+    valTemp.textContent = simTemp.toFixed(1) + " °C";
+    valTemp.style.color = simTemp >= 95 ? "#ff3b3b" : (simTemp >= 78 ? "#ff9d00" : "#38e8ff");
+
+    sliderVib.value = simVib;
+    valVib.textContent = simVib.toFixed(2) + " mm/s";
+    valVib.style.color = simVib >= 7.1 ? "#ff3b3b" : (simVib >= 4.5 ? "#ff9d00" : "#38e8ff");
+
+    realRpmDisplay.textContent = Math.round(currentRPM).toLocaleString() + " RPM";
+    realRpmDisplay.style.color = currentRPM >= 3300 ? "#ff3b3b" : (currentRPM > 10 ? "#2ee59d" : "#8cb3c9");
+    omegaDisplay.textContent = omega.toFixed(1) + " rad/s";
+
+    if (Math.abs(equilibriumTemp - simTemp) < 1.2) {
+        coolingDisplay.textContent = "EQUILIBRIO TÉRMICO";
+        coolingDisplay.style.color = "#2ee59d";
+    } else if (equilibriumTemp > simTemp) {
+        coolingDisplay.textContent = "CALENTANDO (+)";
+        coolingDisplay.style.color = "#ff9d00";
+    } else {
+        coolingDisplay.textContent = "DISIPANDO CALOR (-)";
+        coolingDisplay.style.color = "#38e8ff";
+    }
+
+    updateDiagnosticBanner();
+}
+
+// =========================================================================
+// RENDERIZADO 3D EN CANVAS
+// =========================================================================
 function getThermalColors(temp) {
     const t = Math.max(0, Math.min(1, (temp - 20) / 100));
     let r, g, b;
@@ -161,11 +247,10 @@ function getThermalColors(temp) {
     return {
         fillBody: `rgba(${r}, ${g}, ${b}, 0.88)`,
         fillFins: `rgba(${Math.min(255, r + 20)}, ${Math.min(255, g + 15)}, ${Math.min(255, b + 15)}, 0.85)`,
-        stroke: `rgba(${strokeR}, ${strokeG}, ${strokeB}, 0.7)`
+        stroke: `rgba(${strokeR}, ${strokeG}, ${strokeB}, 0.72)`
     };
 }
 
-// Proyección 3D -> 2D con desplazamiento por vibración
 function project(x, y, z, vibX = 0, vibY = 0) {
     x += vibX;
     y += vibY;
@@ -276,31 +361,32 @@ function drawFloorGrid() {
     }
 }
 
-// Bucle de renderizado principal
-function render() {
+let elapsed = 0;
+
+function render(now) {
+    const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
+    elapsed += dt;
+
+    updatePhysics(dt);
+
     ctx.clearRect(0, 0, width, height);
-    time += 0.05;
 
-    if (isSpinning) {
-        shaftAngle += 0.18;
-    }
+    // Desplazamiento físico por vibración sincronizado con la fase del rotor
+    const vibAmp = simVib * 0.012;
+    const vibY = Math.sin(shaftAngle * 2.5) * vibAmp;
+    const vibX = Math.cos(shaftAngle * 2.5) * (vibAmp * 0.45);
 
-    // Cálculo físico de vibración proporcional al slider (0 a 10 mm/s)
-    const vibAmp = isSpinning ? (simVib * 0.011) : (simVib * 0.002);
-    const vibFreq = 18 + simVib * 3;
-    const vibY = Math.sin(time * vibFreq) * vibAmp;
-    const vibX = Math.cos(time * vibFreq * 1.3) * (vibAmp * 0.5);
-
-    // Colores dinámicos según temperatura
     const thermal = getThermalColors(simTemp);
 
     drawFloorGrid();
 
-    // Efecto visual de Ondas de Vibración alrededor del eje si simVib > 1.5
-    if (simVib > 1.5 && isSpinning) {
+    // Ondas de vibración mecánica alrededor del eje
+    if (simVib > 1.2 && currentRPM > 50) {
         const waveCenter = project(1.8, 0, 0, vibX, vibY);
-        const waveRadius = ((time * (15 + simVib * 4)) % 65) + 15;
-        const waveAlpha = Math.max(0, (1 - waveRadius / 80) * (simVib / 10) * 0.85);
+        const waveSpeed = 20 + (currentRPM / 60);
+        const waveRadius = ((elapsed * waveSpeed) % 65) + 15;
+        const waveAlpha = Math.max(0, (1 - waveRadius / 80) * (simVib / 10) * 0.9);
         ctx.beginPath();
         ctx.arc(waveCenter.x, waveCenter.y, waveRadius * zoom, 0, Math.PI * 2);
         ctx.strokeStyle = simVib >= 7.1 ? `rgba(255, 59, 59, ${waveAlpha})` : `rgba(46, 229, 157, ${waveAlpha})`;
@@ -311,7 +397,7 @@ function render() {
     let renderQueue = [];
 
     // 1. Base de anclaje inferior
-    renderQueue.push(...buildBox(-1.1, 1.1, 1.15, 1.45, -1.1, 1.1, '#1b6d80', 'rgba(8, 22, 38, 0.92)', vibX * 0.2, vibY * 0.2));
+    renderQueue.push(...buildBox(-1.1, 1.1, 1.15, 1.45, -1.1, 1.1, '#1b6d80', 'rgba(8, 22, 38, 0.92)', vibX * 0.15, vibY * 0.15));
 
     // 2. Carcasa principal (Estator)
     renderQueue.push(...buildCylinder(-1.3, 1.3, 1.05, 24, thermal.stroke, thermal.fillBody, vibX, vibY));
@@ -335,42 +421,25 @@ function render() {
     renderQueue.push(...buildCylinder(1.3, 1.6, 1.08, 24, '#38e8ff', 'rgba(14, 36, 60, 0.92)', vibX, vibY));
     renderQueue.push(...buildCylinder(-1.6, -1.3, 1.08, 24, '#38e8ff', 'rgba(14, 36, 60, 0.92)', vibX, vibY));
 
-    // 5. Caja superior de conexiones (ESP32 + DHT22)
-    const humGlow = simHum > 70 ? '#38e8ff' : '#1b6d80';
-    const humFill = `rgba(12, ${Math.round(32 + simHum * 0.6)}, ${Math.round(54 + simHum * 0.9)}, 0.95)`;
-    renderQueue.push(...buildBox(-0.45, 0.45, -1.55, -1.05, -0.45, 0.45, humGlow, humFill, vibX, vibY));
+    // 5. Caja superior de control (ESP32 + Tacómetro Hall)
+    renderQueue.push(...buildBox(-0.45, 0.45, -1.55, -1.05, -0.45, 0.45, '#38e8ff', 'rgba(12, 32, 54, 0.95)', vibX, vibY));
 
     // 6. Eje del rotor giratorio
-    renderQueue.push(...buildCylinder(-2.2, 2.4, 0.24, 14, '#8cb3c9', 'rgba(40, 75, 105, 0.95)', vibX * 1.3, vibY * 1.3, shaftAngle));
+    renderQueue.push(...buildCylinder(-2.2, 2.4, 0.24, 14, '#8cb3c9', 'rgba(40, 75, 105, 0.95)', vibX * 1.35, vibY * 1.35, shaftAngle));
 
-    // Paleta/Chaveta en el eje
+    // Chaveta indicadora de giro en el eje
     const keyY = Math.cos(shaftAngle) * 0.28;
     const keyZ = Math.sin(shaftAngle) * 0.28;
     renderQueue.push(drawPolygon(
         [[1.7, 0, 0], [2.3, 0, 0], [2.3, keyY * 1.5, keyZ * 1.5], [1.7, keyY * 1.5, keyZ * 1.5]],
-        '#2ee59d', 'rgba(46, 229, 157, 0.85)', vibX * 1.3, vibY * 1.3, 2
+        '#2ee59d', 'rgba(46, 229, 157, 0.85)', vibX * 1.35, vibY * 1.35, 2
     ));
 
-    // Ordenar y dibujar el motor 3D
     renderQueue.sort((a, b) => b.z - a.z);
     renderQueue.forEach(item => item.draw());
 
-    // 7. Efecto visual de HUMEDAD (Partículas de condensación)
-    const activeMoistureCount = Math.floor((simHum / 100) * moistureParticles.length);
-    for (let i = 0; i < activeMoistureCount; i++) {
-        const mp = moistureParticles[i];
-        mp.y += mp.speedY;
-        if (mp.y > 1.5) mp.y = -1.5;
-
-        const p = project(mp.x, mp.y, mp.z);
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, mp.size * zoom, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(56, 232, 255, ${0.25 + (simHum / 250)})`;
-        ctx.fill();
-    }
-
-    // 8. Efecto visual de CALOR EXCESIVO (Vapor ascendente si simTemp > 75°C)
-    if (simTemp > 75 && Math.random() < (simTemp - 70) / 60) {
+    // 7. Partículas térmicas cuando la temperatura supera los 75°C
+    if (simTemp > 75 && Math.random() < (simTemp - 70) / 55) {
         heatParticles.push({
             x: (Math.random() - 0.5) * 2.0,
             y: -1.1,
@@ -383,7 +452,7 @@ function render() {
     for (let i = heatParticles.length - 1; i >= 0; i--) {
         const hp = heatParticles[i];
         hp.y += hp.vy;
-        hp.x += Math.sin(time * 3 + i) * 0.008;
+        hp.x += Math.sin(elapsed * 4 + i) * 0.008;
         hp.life -= 0.018;
 
         if (hp.life <= 0) {
@@ -399,16 +468,16 @@ function render() {
         ctx.fill();
     }
 
-    // 9. Puntos de telemetría (Nodos de sensores sobre el modelo)
+    // 8. Nodos de sensores sobre el modelo 3D
     const sensors = [
-        { pos: [0, -1.62, 0], color: '#38e8ff', label: `DHT22 HUMEDAD (${simHum.toFixed(1)}%)` },
+        { pos: [0, -1.62, 0], color: '#38e8ff', label: `TACÓMETRO HALL (${Math.round(currentRPM)} RPM)` },
         { pos: [0.65, -0.95, 0.75], color: simTemp >= 95 ? '#ff3b3b' : '#ff9d00', label: `PT100 NÚCLEO (${simTemp.toFixed(1)}°C)` },
         { pos: [1.65, 0, 0], color: simVib >= 7.1 ? '#ff3b3b' : '#2ee59d', label: `MPU6050 EJE (${simVib.toFixed(2)} mm/s)` }
     ];
 
     sensors.forEach(s => {
         const p = project(s.pos[0], s.pos[1], s.pos[2], vibX, vibY);
-        const pulse = 4 + Math.sin(time * 3) * 2;
+        const pulse = 4 + Math.sin(elapsed * 5) * 2;
 
         ctx.beginPath();
         ctx.arc(p.x, p.y, pulse + 5, 0, Math.PI * 2);
@@ -428,4 +497,4 @@ function render() {
     requestAnimationFrame(render);
 }
 
-render();
+requestAnimationFrame(render);

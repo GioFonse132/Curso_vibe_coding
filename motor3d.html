@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UNSC // GEMELO DIGITAL 3D INTERACTIVO - MTR-04</title>
+    <title>UNSC // GEMELO DIGITAL FÍSICO 3D - MTR-04</title>
     <style>
         :root {
             --bg-deep: #04080f;
@@ -125,7 +125,7 @@
             border: 1px solid var(--cyan-dim);
             border-top: 2px solid var(--cyan-primary);
             padding: 1.1rem;
-            width: 300px;
+            width: 315px;
             clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
         }
 
@@ -140,14 +140,14 @@
 
         /* Controles deslizantes (Sliders) */
         .slider-group {
-            margin-bottom: 1rem;
+            margin-bottom: 0.95rem;
         }
 
         .slider-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             margin-bottom: 0.35rem;
         }
 
@@ -189,21 +189,28 @@
             cursor: pointer;
         }
 
+        .physics-readout {
+            margin-top: 0.6rem;
+            padding-top: 0.6rem;
+            border-top: 1px dashed rgba(56, 232, 255, 0.2);
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            font-size: 0.78rem;
+        }
+
         .data-row {
             display: flex;
             justify-content: space-between;
-            margin-top: 0.5rem;
-            padding-top: 0.5rem;
-            border-top: 1px dashed rgba(56, 232, 255, 0.2);
-            font-size: 0.82rem;
         }
 
         .data-row .label { color: var(--text-mid); }
-        .data-row .val.ok { color: var(--status-ok); font-weight: bold; }
+        .data-row .val { color: var(--text-bright); font-weight: bold; }
+        .data-row .val.ok { color: var(--status-ok); }
 
         /* Alerta dinámica */
         .alert-banner {
-            margin-top: 0.8rem;
+            margin-top: 0.85rem;
             padding: 0.45rem 0.6rem;
             font-size: 0.74rem;
             text-align: center;
@@ -259,7 +266,7 @@
         <!-- Barra Superior -->
         <div class="top-bar">
             <div class="title-block">
-                <span>UNSC // SIMULADOR DE ESTRÉS FÍSICO</span>
+                <span>UNSC // MOTOR FÍSICO ACOPLADO (INERCIA &amp; TERMODINÁMICA)</span>
                 <h1>GEMELO DIGITAL 3D // MOTOR MTR-04</h1>
             </div>
             <a href="index.html" class="btn-hud">&larr; VOLVER AL PANEL DE TELEMETRÍA</a>
@@ -268,12 +275,21 @@
         <!-- Panel interactivo de variables -->
         <div class="middle-panels">
             <div class="telemetry-card">
-                <h3>[ INYECCIÓN DE PARÁMETROS ]</h3>
+                <h3>[ PARÁMETROS FÍSICOS DEL MOTOR ]</h3>
+
+                <!-- Barra RPM (Reemplaza Humedad) -->
+                <div class="slider-group">
+                    <div class="slider-header">
+                        <span class="label">VELOCIDAD OBJETIVO (RPM):</span>
+                        <span class="val" id="val-rpm">1,750 RPM</span>
+                    </div>
+                    <input type="range" id="slider-rpm" min="0" max="3600" step="25" value="1750">
+                </div>
 
                 <!-- Barra Temperatura -->
                 <div class="slider-group">
                     <div class="slider-header">
-                        <span class="label">TEMPERATURA (PT100):</span>
+                        <span class="label">TEMPERATURA NÚCLEO (PT100):</span>
                         <span class="val" id="val-temp">68.4 °C</span>
                     </div>
                     <input type="range" id="slider-temp" min="20" max="120" step="0.5" value="68.4">
@@ -282,24 +298,26 @@
                 <!-- Barra Vibración -->
                 <div class="slider-group">
                     <div class="slider-header">
-                        <span class="label">VIBRACIÓN (MPU6050):</span>
+                        <span class="label">VIBRACIÓN EJE (MPU6050):</span>
                         <span class="val" id="val-vib">2.15 mm/s</span>
                     </div>
                     <input type="range" id="slider-vib" min="0" max="10" step="0.05" value="2.15">
                 </div>
 
-                <!-- Barra Humedad -->
-                <div class="slider-group">
-                    <div class="slider-header">
-                        <span class="label">HUMEDAD (DHT22):</span>
-                        <span class="val" id="val-hum">42.0 %RH</span>
+                <!-- Lecturas físicas calculadas en tiempo real -->
+                <div class="physics-readout">
+                    <div class="data-row">
+                        <span class="label">RPM REALES (INERCIA):</span>
+                        <span class="val ok" id="real-rpm-display">1,750 RPM</span>
                     </div>
-                    <input type="range" id="slider-hum" min="0" max="100" step="1" value="42">
-                </div>
-
-                <div class="data-row">
-                    <span class="label">VELOCIDAD ROTOR:</span>
-                    <span class="val ok" id="rpm-display">1,750 RPM</span>
+                    <div class="data-row">
+                        <span class="label">VEL. ANGULAR (&omega;):</span>
+                        <span class="val" id="omega-display">183.3 rad/s</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="label">DISIPACIÓN TÉRMICA:</span>
+                        <span class="val" id="cooling-display">EN EQUILIBRIO</span>
+                    </div>
                 </div>
 
                 <div id="status-banner" class="alert-banner">
@@ -312,7 +330,7 @@
         <div class="bottom-bar">
             <div class="controls-group">
                 <button id="btn-wireframe" class="btn-hud">MODO SÓLIDO / RAYOS X</button>
-                <button id="btn-toggle-spin" class="btn-hud">PAUSAR / REANUDAR MOTOR</button>
+                <button id="btn-toggle-spin" class="btn-hud">CORTAR ENERGÍA / ARRANCAR</button>
                 <button id="btn-reset-params" class="btn-hud">RESTAURAR VALORES</button>
             </div>
             <div class="hint">
