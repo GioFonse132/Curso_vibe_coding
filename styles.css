@@ -398,4 +398,26 @@ tbody tr:hover {
     color: var(--text-dark);
     letter-spacing: 0.08em;
     padding-top: 0.5rem;
+    /* Botón enlace al módulo 3D en el encabezado */
+.btn-3d-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: rgba(56, 232, 255, 0.12);
+    border: 1px solid var(--cyan-primary);
+    color: var(--cyan-primary);
+    text-decoration: none;
+    padding: 0.55rem 1rem;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-3d-link:hover {
+    background: rgba(56, 232, 255, 0.25);
+    box-shadow: 0 0 12px var(--cyan-glow);
+}
 }
